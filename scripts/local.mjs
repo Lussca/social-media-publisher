@@ -12,6 +12,14 @@ if (Number(process.versions.node.split(".")[0]) < 22) {
   process.exit(1);
 }
 
+// Busca a versão nova do GitHub. Sem internet ou com arquivos mexidos, abre a versão que já está aqui.
+if (existsSync(".git")) {
+  console.log("Procurando atualizações...");
+  const pull = spawnSync("git", ["pull", "--ff-only", "--quiet"], { stdio: ["ignore", "ignore", "pipe"], encoding: "utf8", timeout: 60_000 });
+  if (pull.status === 0) console.log("Painel na versão mais nova.");
+  else console.log(`Não deu para atualizar agora. Abrindo a versão deste computador.\n${pull.stderr?.trim() ?? ""}`);
+}
+
 if (!existsSync(".env.local")) {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   let pin = "";
