@@ -1,0 +1,43 @@
+// Abre o painel neste computador: prepara a configuração, instala o que falta e inicia.
+import { spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
+
+const URL_LOCAL = "http://localhost:3210";
+const win = process.platform === "win32";
+
+if (Number(process.versions.node.split(".")[0]) < 22) {
+  console.error(`O painel precisa do Node 22 ou mais novo. Aqui está o ${process.versions.node}. Baixe a versão LTS em https://nodejs.org`);
+  process.exit(1);
+}
+
+if (!existsSync(".env.local")) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  let pin = "";
+  while (!/^\d{6,}$/.test(pin)) pin = (await rl.question("Escolha um PIN para o painel (6 números ou mais): ")).trim();
+  rl.close();
+  writeFileSync(".env.local", `PANEL_PIN=${pin}\nSESSION_SECRET=${randomBytes(32).toString("hex")}\n`);
+  console.log("PIN salvo só neste computador, no arquivo .env.local.");
+}
+
+if (!existsSync("node_modules/.package-lock.json")) {
+  console.log("Instalando o que falta. Só acontece na primeira vez.");
+  const r = spawnSync("npm ci --no-audit --no-fund", { stdio: "inherit", shell: true });
+  if (r.status !== 0) {
+    console.error("A instalação falhou. Confira a internet e tente de novo.");
+    process.exit(1);
+  }
+}
+
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "localhost", "-p", "3210"], { stdio: "inherit" });
+server.on("exit", (code) => process.exit(code ?? 0));
+
+for (let i = 0; i < 60; i++) {
+  await new Promise((r) => setTimeout(r, 1000));
+  const up = await fetch(`${URL_LOCAL}/login`).then((r) => r.ok, () => false);
+  if (!up) continue;
+  console.log(`\nPainel aberto em ${URL_LOCAL}\nPara fechar, feche esta janela.\n`);
+  if (win) spawn("cmd", ["/c", "start", "", URL_LOCAL], { stdio: "ignore" });
+  break;
+}
