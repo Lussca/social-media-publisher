@@ -13,7 +13,7 @@ export type Target = {
   id: string; postId: string; network: Network; status: TargetStatus; fields: Fields;
   containerId?: string; containerCreatedAt?: string; externalId?: string; error?: string; publishedAt?: string;
 };
-export type Post = { id: string; title: string; scheduledAt: string; videoUrl?: string; videoType?: string; targets: Target[] };
+export type Post = { id: string; title: string; scheduledAt: string; videoUrl?: string; videoType?: string; targets: Target[]; version: string };
 export type Issue = { field: string; message: string };
 
 export const LIMITS = { caption: 2200, ytTitle: 100, ytDescription: 5000, ytTags: 500, postTitle: 120 } as const;

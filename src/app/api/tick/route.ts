@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
-import { housekeeping } from "@/lib/cleanup";
+import { housekeeping, recordTick } from "@/lib/cleanup";
 import { getDb } from "@/lib/db";
 import { runTick } from "@/lib/publisher";
 
@@ -14,6 +14,7 @@ export async function POST(req: Request) {
   if (secret.length < 16 || !timingSafeEqual(hash(req.headers.get("authorization") ?? ""), hash(`Bearer ${secret}`)))
     return Response.json({ error: "Não autorizado." }, { status: 401 });
   const db = await getDb();
+  await recordTick(db, new Date());
   after(async () => {
     try {
       await runTick(db, new Date());

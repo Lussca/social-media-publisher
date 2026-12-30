@@ -4,6 +4,9 @@ import { isLocked, NETWORKS, type Network, type Post, type PostInput, type Targe
 export class PostLockedError extends Error {
   constructor() { super("O Instagram já começou a publicar esta postagem, então ela não pode mais ser alterada."); }
 }
+export class StaleError extends Error {
+  constructor() { super("Esta postagem foi alterada em outra aba. Volte ao calendário e abra de novo."); }
+}
 export class NotFoundError extends Error {
   constructor() { super("Postagem não encontrada."); }
 }
@@ -23,7 +26,7 @@ function toTarget(r: Row): Target {
 }
 function toPost(r: Row, targets: Row[]): Post {
   return {
-    id: String(r.id), title: String(r.title), scheduledAt: String(r.scheduled_at), videoUrl: opt(r.video_url), videoType: opt(r.video_type),
+    id: String(r.id), title: String(r.title), scheduledAt: String(r.scheduled_at), videoUrl: opt(r.video_url), videoType: opt(r.video_type), version: String(r.updated_at),
     targets: targets.filter((t) => t.post_id === r.id).map(toTarget).sort((a, b) => NETWORKS.indexOf(a.network) - NETWORKS.indexOf(b.network)),
   };
 }
@@ -63,9 +66,11 @@ async function editable(tx: Transaction, id: string): Promise<Post> {
   return p;
 }
 
-export async function savePost(db: Client, input: PostInput, id?: string): Promise<Post> {
+/** Com um id que ainda não existe, cria com ele: repetir o mesmo envio não duplica a postagem. */
+export async function savePost(db: Client, input: PostInput, id?: string, version?: string): Promise<Post> {
   return inTx(db, async (tx) => {
-    const old = id ? await editable(tx, id) : null;
+    const old = id && (await getPost(tx, id)) ? await editable(tx, id) : null;
+    if (old && version && version !== old.version) throw new StaleError();
     const postId = id ?? crypto.randomUUID();
     const ts = new Date().toISOString();
     await tx.execute({

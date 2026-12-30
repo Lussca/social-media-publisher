@@ -24,7 +24,11 @@ const LABEL = {
   todo: "falta publicar", published: "publicado", failed: "erro", needs_check: "conferir",
 } as const;
 
-export const isLate = (p: Post, t: Target, now: Date) => t.status === "todo" && Date.parse(p.scheduledAt) < now.getTime();
+/** O Instagram tem 5 minutos de folga, porque o painel publica em passos. */
+export const isLate = (p: Post, t: Target, now: Date) =>
+  (t.status === "todo" && Date.parse(p.scheduledAt) < now.getTime()) || (t.status === "scheduled" && Date.parse(p.scheduledAt) + 300_000 < now.getTime());
+
+export const schedulerStopped = (lastTick: string | null, now: Date) => !lastTick || now.getTime() - Date.parse(lastTick) > 300_000;
 export const statusLabel = (p: Post, t: Target, now: Date) =>
   isLate(p, t, now) ? { text: "atrasado", cls: "st-late" } : { text: LABEL[t.status], cls: `st-${t.status}` };
 
@@ -42,8 +46,8 @@ export function daySummary(p: Post, now: Date): { text: string; cls: string; lat
 }
 
 /** O que ainda depende do Lucas: resolver um erro, publicar à mão ou terminar o rascunho. */
-export const pendingQueue = (posts: Post[]) =>
-  posts.filter((p) => p.targets.some((t) => t.status === "todo" || t.status === "draft" || needsHelp(t)))
+export const pendingQueue = (posts: Post[], now: Date) =>
+  posts.filter((p) => p.targets.some((t) => t.status === "todo" || t.status === "draft" || needsHelp(t) || isLate(p, t, now)))
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
 
 export function validDay(d: string | undefined): string {

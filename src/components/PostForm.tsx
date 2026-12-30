@@ -42,7 +42,9 @@ export function PostForm({ post, day = "" }: { post?: Post; day?: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<Post | null>(null);
-  const [id, setId] = useState(post?.id);
+  // O id nasce aqui: se a resposta se perder, salvar de novo não cria outra postagem.
+  const [id] = useState(() => post?.id ?? crypto.randomUUID());
+  const [version, setVersion] = useState(post?.version);
   const [tab, setTab] = useState<Network>(NETWORKS.find((n) => start.on[n]) ?? "instagram");
   const [over, setOver] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -90,7 +92,7 @@ export function PostForm({ post, day = "" }: { post?: Post; day?: string }) {
     };
     setBusy(true);
     setError("");
-    const r = await api<{ post: Post }>(id ? "PUT" : "POST", id ? `/api/posts/${id}` : "/api/posts", input);
+    const r = await api<{ post: Post }>(version ? "PUT" : "POST", version ? `/api/posts/${id}` : "/api/posts", { ...input, id, version });
     setBusy(false);
     setIssues(r.ok ? [] : r.issues);
     if (!r.ok) {
@@ -98,7 +100,7 @@ export function PostForm({ post, day = "" }: { post?: Post; day?: string }) {
       if (first && !r.issues.some((i) => i.field.startsWith(`${shown}.`))) setTab(first);
       return setError(r.error);
     }
-    setId(r.data.post.id);
+    setVersion(r.data.post.version);
     if (asDraft || !r.data.post.targets.some((x) => x.status === "draft")) return leave(r.data.post);
     setSaved(r.data.post);
   }

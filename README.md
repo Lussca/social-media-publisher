@@ -18,4 +18,5 @@ Na internet, o acesso é pelo login do GitHub, liberado para uma única conta (`
 - `npm test`: testes
 - `npm run build`: versão final
 - Configuração: `.env.example`
+- Colocar no ar: `docs/configuracao.md`
 - Desenho e plano: `docs/superpowers`

@@ -37,6 +37,18 @@ export async function removeOrphans(db: Client, now: Date, stored: () => Promise
   return loose.length;
 }
 
+/** Marca que o agendador chamou, para o painel avisar quando ele parar. */
+export const recordTick = (db: Client, now: Date) =>
+  db.execute({
+    sql: "INSERT INTO settings(key,value,updated_at) VALUES('last_tick',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+    args: [now.toISOString(), now.toISOString()],
+  });
+
+export async function lastTick(db: Client): Promise<string | null> {
+  const r = await db.execute("SELECT value FROM settings WHERE key='last_tick'");
+  return r.rows.length ? String(r.rows[0].value) : null;
+}
+
 export async function dueForHousekeeping(db: Client, now: Date): Promise<boolean> {
   const iso = now.toISOString();
   const r = await db.execute({

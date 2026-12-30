@@ -37,6 +37,12 @@ export function validatePost(input: PostInput, now: Date): Issue[] {
   const t = input.targets;
   if (t && typeof t === "object" && !t.instagram && !t.youtube && !t.tiktok) issues.push({ field: "targets", message: "Marque ao menos uma rede." });
   if (t?.instagram && !input.videoUrl) issues.push({ field: "videoUrl", message: "O Instagram precisa do vídeo aqui no painel." });
+  const ig = t?.instagram?.caption;
+  if (typeof ig === "string") {
+    if ((ig.match(/#[\p{L}\p{N}_]+/gu)?.length ?? 0) > 30) issues.push({ field: "instagram.caption", message: "O Instagram aceita até 30 hashtags." });
+    else if ((ig.match(/(?<![\w.])@[\w.]+/g)?.length ?? 0) > 20) issues.push({ field: "instagram.caption", message: "O Instagram aceita até 20 menções com @." });
+  }
+  if (Date.parse(input.scheduledAt) > now.getTime() + 2 * 366 * 86_400_000) issues.push({ field: "scheduledAt", message: "Confira o ano: essa data está longe demais." });
   if (Date.parse(input.scheduledAt) <= now.getTime()) issues.push({ field: "scheduledAt", message: "Esse horário já passou." });
   return issues;
 }

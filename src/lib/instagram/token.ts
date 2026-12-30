@@ -40,9 +40,27 @@ export async function saveToken(db: Client, token: string, now: Date, fetchFn?: 
   return { username: me.username };
 }
 
+/** A chave de cifra mudou ou sumiu: só reconectar resolve. Falha do banco não entra aqui. */
+export class TokenUnreadableError extends Error {}
+
 export async function getToken(db: Client): Promise<{ token: string; igId: string } | null> {
   const s = (await load(db))?.saved;
-  return s ? { token: decrypt(s.secret), igId: s.igId } : null;
+  if (!s) return null;
+  let token: string;
+  try {
+    token = decrypt(s.secret);
+  } catch {
+    throw new TokenUnreadableError("Não foi possível abrir o acesso guardado.");
+  }
+  return { token, igId: s.igId };
+}
+
+const LOST = "O acesso ao Instagram venceu ou foi retirado. Reconecte a conta.";
+/** Faz Ajustes e o calendário avisarem que é preciso reconectar. */
+export async function markLost(db: Client, now: Date): Promise<void> {
+  const cur = await load(db);
+  if (!cur || cur.saved.problem === LOST) return;
+  await db.execute({ sql: "UPDATE settings SET value=?, updated_at=? WHERE key='instagram' AND value=?", args: [JSON.stringify({ ...cur.saved, problem: LOST }), now.toISOString(), cur.raw] });
 }
 
 export type Connection = { username: string; refreshedAt: string; problem?: string };
@@ -65,7 +83,7 @@ export async function refreshTokenIfDue(db: Client, now: Date, fetchFn?: typeof 
     return "refreshed";
   } catch (e) {
     const auth = e instanceof InstagramError && e.kind === "auth";
-    await store({ ...cur.saved, problem: auth ? "O acesso ao Instagram venceu ou foi retirado. Reconecte a conta." : "A renovação do acesso falhou. O painel tenta de novo a cada hora." });
+    await store({ ...cur.saved, problem: auth ? LOST : "A renovação do acesso falhou. O painel tenta de novo a cada hora." });
     return "failed";
   }
 }

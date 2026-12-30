@@ -38,6 +38,8 @@ test.each([
   [{ error: { code: 4 } }, 400, "temporary"],
   [{ error: { code: 1 } }, 429, "temporary"],
   [{ error: { code: 2 } }, 500, "temporary"],
+  [{ error: { code: -1, error_subcode: 2207001 } }, 400, "temporary"],
+  [{ error: { code: -2 } }, 400, "temporary"],
   [{ error: { code: 100, is_transient: true } }, 400, "temporary"],
   [{ semId: true }, 200, "unknown"],
 ])("erro %j vira %s %s", async (body, status, expected) =>

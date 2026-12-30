@@ -40,3 +40,12 @@ test("entrada malformada não quebra", () => {
   expect(validatePost(null as never, now).length).toBeGreaterThan(0);
   expect(validatePost({ targets: { youtube: { tags: "x" } } } as never, now).length).toBeGreaterThan(0);
 });
+
+test("mais de 30 hashtags ou 20 menções no Instagram é recusado antes de agendar", () => {
+  const ig = (caption: string) => fieldsOf(validatePost(input({ targets: { instagram: { caption } } }), now));
+  expect(ig("#a ".repeat(30) + "@b ".repeat(20))).toEqual([]);
+  expect(ig("#a ".repeat(31))).toEqual(["instagram.caption"]);
+  expect(ig("@b ".repeat(21))).toEqual(["instagram.caption"]);
+});
+test("ano digitado errado é recusado", () =>
+  expect(fieldsOf(validatePost(input({ scheduledAt: "2150-01-04T21:00:00.000Z" }), now))).toContain("scheduledAt"));

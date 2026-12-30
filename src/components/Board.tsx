@@ -26,10 +26,9 @@ export function Board({ month, posts, queue, nowIso, canLeave, notice }: Props) 
   const router = useRouter();
   const moving = posts.some((p) => p.targets.some((t) => t.status === "processing" || t.status === "publishing"
     || (t.status === "scheduled" && Date.parse(p.scheduledAt) < now.getTime() + 60_000)));
-  // Enquanto um Reel está saindo, a tela se atualiza sozinha.
+  // A tela se atualiza sozinha: mais rápido enquanto um Reel está saindo, e nunca com a aba escondida.
   useEffect(() => {
-    if (!moving) return;
-    const timer = setInterval(() => router.refresh(), 20_000);
+    const timer = setInterval(() => { if (!document.hidden) router.refresh(); }, moving ? 20_000 : 60_000);
     return () => clearInterval(timer);
   }, [moving, router]);
   const pick = (p: Post) => () => setId(p.id === id ? null : p.id);

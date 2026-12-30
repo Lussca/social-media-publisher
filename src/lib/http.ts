@@ -1,4 +1,4 @@
-import { InvalidTransitionError, NotFoundError, PostLockedError } from "./posts/repo";
+import { InvalidTransitionError, NotFoundError, PostLockedError, StaleError } from "./posts/repo";
 import type { Issue } from "./posts/types";
 
 export const badRequest = (issues: Issue[]) => Response.json({ error: "Confira os campos marcados.", issues }, { status: 400 });
@@ -17,7 +17,7 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
     return await fn();
   } catch (e) {
     if (e instanceof NotFoundError) return Response.json({ error: e.message }, { status: 404 });
-    if (e instanceof PostLockedError || e instanceof InvalidTransitionError) return Response.json({ error: e.message }, { status: 409 });
+    if (e instanceof PostLockedError || e instanceof StaleError || e instanceof InvalidTransitionError) return Response.json({ error: e.message }, { status: 409 });
     console.error(e);
     return Response.json({ error: "Algo deu errado no painel. Tente de novo." }, { status: 500 });
   }

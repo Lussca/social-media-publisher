@@ -1,6 +1,6 @@
 import type { Client, InValue, Row } from "@libsql/client";
 import { createInstagramClient, explain, InstagramError, type InstagramClient } from "./instagram/client";
-import { getToken } from "./instagram/token";
+import { getToken, markLost, TokenUnreadableError } from "./instagram/token";
 
 const MIN = 60_000;
 const LOCK_MS = 3 * MIN; // maior que a soma dos tempos limite de uma passada
@@ -10,13 +10,13 @@ const PER_TICK = 3;
 
 const RECONNECT = "Reconecte o Instagram em Ajustes.";
 const kindOf = (e: unknown) => (e instanceof InstagramError ? e.kind : "unknown");
-const reason = (e: unknown) => (kindOf(e) === "auth" ? RECONNECT : e instanceof InstagramError ? e.message : "Erro inesperado no painel.");
+const reason = (e: unknown): string => (kindOf(e) === "auth" ? RECONNECT : e instanceof InstagramError ? e.message : "Erro inesperado no painel.");
 
 /** Avança cada Reel um passo por chamada. Nunca repete a publicação por conta própria. */
 export async function runTick(db: Client, now: Date, makeClient: (token: string) => InstagramClient = createInstagramClient): Promise<{ processed: number }> {
   const iso = now.toISOString();
   const { rows } = await db.execute({
-    sql: `SELECT t.id, t.status, t.fields_json, t.container_id, t.container_created_at,
+    sql: `SELECT t.id, t.status, t.fields_json, t.container_id, t.container_created_at, t.error,
                  COALESCE(t.due_at, p.scheduled_at) AS due, p.video_url
           FROM targets t JOIN posts p ON p.id=t.post_id
           WHERE t.network='instagram' AND (t.locked_until IS NULL OR t.locked_until<?)
@@ -29,8 +29,10 @@ export async function runTick(db: Client, now: Date, makeClient: (token: string)
   let broken = false;
   try {
     connection = await getToken(db);
-  } catch {
-    broken = true; // chave de cifra trocada ou ausente
+  } catch (e) {
+    if (!(e instanceof TokenUnreadableError)) throw e; // banco instável: a próxima chamada tenta de novo
+    broken = true;
+    await markLost(db, now);
   }
   const ig = connection && { api: makeClient(connection.token), id: connection.igId };
   const done = await Promise.all(rows.map((r) =>
@@ -87,6 +89,7 @@ async function step(db: Client, now: Date, row: Row, ig: { api: InstagramClient;
       await move("processing", { container_id: c, container_created_at: iso, error: null });
     } catch (e) {
       const k = kindOf(e);
+      if (k === "auth") await markLost(db, now);
       if (k === "auth" || k === "rejected" || waited > PATIENCE_MS) await failed(reason(e));
       else await wait();
     }
@@ -98,6 +101,7 @@ async function step(db: Client, now: Date, row: Row, ig: { api: InstagramClient;
     state = await ig.api.containerStatus(container);
   } catch (e) {
     const k = kindOf(e);
+    if (k === "auth") await markLost(db, now);
     if (k !== "auth" && k !== "rejected" && waited <= PATIENCE_MS) await wait();
     else if (status === "publishing") await unsure();
     else await failed(reason(e));
@@ -106,21 +110,27 @@ async function step(db: Client, now: Date, row: Row, ig: { api: InstagramClient;
   if (state.code === "PUBLISHED") {
     await published(null);
   } else if (status === "publishing") {
-    await unsure();
+    // Recusa anotada na tentativa e o vídeo continua só pronto: não saiu. Sem recusa clara, quem confere é o Lucas.
+    if (state.code === "FINISHED" && row.error) await failed(String(row.error));
+    else await unsure();
   } else if (state.code === "ERROR" || state.code === "EXPIRED") {
     await failed(explain(state.detail) ?? `O Instagram não conseguiu preparar o vídeo.${state.detail ? ` (${state.detail})` : ""}`);
   } else if (state.code !== "FINISHED") {
     if (waited > PATIENCE_MS) await failed("O Instagram demorou demais para preparar o vídeo.");
     else await wait();
-  } else if (await move("publishing", {}, false)) {
+  } else if (await move("publishing", { error: null }, false)) {
     // A partir daqui o Reel pode ter saído: dúvida nunca vira nova publicação.
     try {
       await published(await ig.api.publish(ig.id, container));
     } catch (e) {
       const k = kindOf(e);
       if (k === "not_ready" && waited <= PATIENCE_MS) await move("processing");
-      else if (k === "auth" || k === "rejected" || k === "not_ready") await failed(reason(e));
-      else await wait(); // a próxima chamada pergunta ao Instagram se saiu
+      else if (k === "not_ready") await failed(reason(e));
+      else {
+        // Mesmo uma recusa pode ter publicado: a próxima chamada pergunta ao Instagram antes de liberar nova tentativa.
+        if (k === "auth") await markLost(db, now);
+        await move("publishing", { error: k === "auth" || k === "rejected" ? reason(e) : null });
+      }
     }
   }
   return true;

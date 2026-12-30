@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Client } from "@libsql/client";
 import { InstagramError, type InstagramClient } from "@/lib/instagram/client";
-import { saveToken } from "@/lib/instagram/token";
+import { getConnection, saveToken } from "@/lib/instagram/token";
 import { confirmPost, getPost, markPublished, retryTarget, savePost } from "@/lib/posts/repo";
 import type { Post } from "@/lib/posts/types";
 import { runTick } from "@/lib/publisher";
@@ -144,4 +144,40 @@ test("conferido pelo Lucas: saiu", async () => {
   await markPublished(db, (await ig()).id, t(5));
   await tick(6);
   expect((await ig()).status).toBe("published");
+});
+
+test.each(["rejected", "auth"] as const)("erro %s ao publicar é conferido antes de liberar nova tentativa", async (k) => {
+  fake.publish.mockImplementation(fail(k));
+  await tick(0); await tick(1);
+  expect((await ig()).status).toBe("publishing");
+  fake.status.mockResolvedValue({ code: "PUBLISHED" });
+  await tick(2);
+  expect((await ig()).status).toBe("published");
+});
+test("recusa confirmada vira erro com o motivo", async () => {
+  fake.publish.mockImplementation(fail("rejected"));
+  await tick(0); await tick(1); await tick(2);
+  expect(await ig()).toMatchObject({ status: "failed", error: "motivo" });
+  expect(fake.publish).toHaveBeenCalledTimes(1);
+});
+test("falha do banco ao ler a conexão não estraga a postagem", async () => {
+  const real = db.execute.bind(db);
+  const spy = vi.spyOn(db, "execute").mockImplementation(((q: never) => JSON.stringify(q).includes("'instagram'\"") || String(q).includes("key='instagram'") ? Promise.reject(new Error("rede")) : real(q)) as never);
+  await expect(tick(0)).rejects.toThrow("rede");
+  spy.mockRestore();
+  expect((await ig()).status).toBe("scheduled");
+  await tick(1);
+  expect((await ig()).status).toBe("processing");
+});
+test("acesso recusado aparece em Ajustes, e chave trocada também", async () => {
+  fake.create.mockImplementation(fail("auth"));
+  await tick(0);
+  expect((await getConnection(db))!.problem).toMatch(/Reconecte/);
+  await saveToken(db, "tok", now, (async () => Response.json({ user_id: "99", username: "d" })) as typeof fetch);
+  expect((await getConnection(db))!.problem).toBeUndefined();
+  vi.stubEnv("TOKEN_ENCRYPTION_KEY", Buffer.alloc(32, 8).toString("base64"));
+  await retryTarget(db, (await ig()).id, t(5));
+  await tick(6);
+  expect((await ig()).status).toBe("failed");
+  expect((await getConnection(db))!.problem).toMatch(/Reconecte/);
 });

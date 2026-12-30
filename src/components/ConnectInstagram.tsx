@@ -12,6 +12,7 @@ export function ConnectInstagram({ username, renewed, problem }: Props) {
   const [token, setToken] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [swap, setSwap] = useState(false);
   async function connect(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -20,6 +21,7 @@ export function ConnectInstagram({ username, renewed, problem }: Props) {
     setError(r.ok ? "" : r.error);
     if (!r.ok) return;
     setToken("");
+    setSwap(false);
     router.refresh();
   }
   return (
@@ -30,7 +32,7 @@ export function ConnectInstagram({ username, renewed, problem }: Props) {
           {problem ? <p className="bad" role="alert">{problem}</p> : <p className="dim">Acesso renovado em {renewed}. O painel renova sozinho.</p>}
         </div>
       )}
-      {(!username || problem) && (
+      {(!username || problem || swap) && (
         <form onSubmit={connect}>
           <label htmlFor="token">Token de acesso</label>
           <input id="token" type="password" autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} aria-invalid={!!error} aria-describedby="token-info" />
@@ -40,7 +42,7 @@ export function ConnectInstagram({ username, renewed, problem }: Props) {
         </form>
       )}
       {username && (
-        <div><ActionButton method="DELETE" url="/api/settings/instagram" className="btn del" confirm="Desconectar o Instagram? Os Reels agendados vão falhar até você conectar de novo.">Desconectar</ActionButton></div>
+        <div className="row">{!problem && !swap && <button type="button" className="btn" onClick={() => setSwap(true)}>Trocar token</button>}<ActionButton method="DELETE" url="/api/settings/instagram" className="btn del" confirm="Desconectar o Instagram? Os Reels agendados vão falhar até você conectar de novo.">Desconectar</ActionButton></div>
       )}
     </>
   );

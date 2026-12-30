@@ -26,7 +26,7 @@ function toError(status: number, e: ApiError, hide: (s: string) => string): Inst
   if (code === 190 || code === 102 || code === 10 || (code >= 200 && code < 300)) return new InstagramError("auth", text);
   if (sub === 2207027) return new InstagramError("not_ready", text);
   if (sub && KNOWN[sub]) return new InstagramError("rejected", text);
-  if (e.is_transient || status === 429 || status >= 500 || [1, 2, 4, 17, 32, 341, 613].includes(code)) return new InstagramError("temporary", text);
+  if (e.is_transient || status === 429 || status >= 500 || [-1, -2, 1, 2, 4, 17, 32, 341, 613].includes(code)) return new InstagramError("temporary", text);
   return new InstagramError("rejected", text);
 }
 

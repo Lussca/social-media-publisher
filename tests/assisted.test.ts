@@ -5,7 +5,7 @@ import { input } from "./helpers";
 
 const { targets, ...rest } = input();
 const post: Post = {
-  ...rest, id: "p1",
+  ...rest, id: "p1", version: "v",
   targets: (["instagram", "youtube", "tiktok"] as const).map((network) => ({ id: network, postId: "p1", network, status: "todo", fields: targets[network]! })),
 };
 test("YouTube traz título, descrição e tags", () => {
