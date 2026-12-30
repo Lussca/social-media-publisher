@@ -18,6 +18,16 @@
 | 2. Instagram automático | 6 a 8 | Reels saem sozinhos no horário |
 | 3. No ar | 9 | Painel publicado na Vercel, com um Reel real de teste |
 
+## Decisões tomadas durante a construção
+
+- Etapas 1 e 2 (Tasks 1 a 8) concluídas. Falta a etapa 3 (Task 9).
+- Resposta duvidosa ao publicar: antes de pedir conferência, o painel pergunta ao Instagram se o Reel saiu.
+- "Mídia ainda não está pronta" ao publicar volta a esperar, porque nesse caso nada foi publicado.
+- Mais de 60 minutos de atraso (painel fora do ar): não publica de surpresa; pede "Tentar de novo".
+- "Tentar de novo" vale a partir daquele momento (coluna `due_at`).
+- `/api/tick` responde na hora e trabalha depois, porque o agendador externo espera pouco.
+- Vídeos enviados e abandonados são apagados depois de 24 horas.
+
 ## Global Constraints
 
 - Interface em português do Brasil.

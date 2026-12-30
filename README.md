@@ -1,6 +1,6 @@
 # Painel DelukhaTCG
 
-Painel para planejar postagens no Instagram, YouTube e TikTok. No YouTube e no TikTok ele deixa os textos prontos e você publica. A publicação automática no Instagram ainda está em construção.
+Painel para planejar postagens no Instagram, YouTube e TikTok. No YouTube e no TikTok ele deixa os textos prontos e você publica. No Instagram, publica o Reel sozinho no horário, quando está rodando na internet com a conta conectada.
 
 ## Abrir no computador (Windows)
 

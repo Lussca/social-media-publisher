@@ -1,7 +1,8 @@
 "use client";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Settings } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { monthInfo } from "@/lib/calendar";
 import { utcToLocal } from "@/lib/posts/time";
@@ -10,9 +11,9 @@ import { PostDetail } from "./PostDetail";
 import { PostTile } from "./PostTile";
 
 const WEEK = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-type Props = { month: ReturnType<typeof monthInfo>; posts: Post[]; queue: Post[]; nowIso: string; canLeave: boolean };
+type Props = { month: ReturnType<typeof monthInfo>; posts: Post[]; queue: Post[]; nowIso: string; canLeave: boolean; notice: string | null };
 
-export function Board({ month, posts, queue, nowIso, canLeave }: Props) {
+export function Board({ month, posts, queue, nowIso, canLeave, notice }: Props) {
   const now = new Date(nowIso);
   const [id, setId] = useState<string | null>(null);
   const open = [...posts, ...queue].find((p) => p.id === id);
@@ -22,6 +23,15 @@ export function Board({ month, posts, queue, nowIso, canLeave }: Props) {
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [open]);
+  const router = useRouter();
+  const moving = posts.some((p) => p.targets.some((t) => t.status === "processing" || t.status === "publishing"
+    || (t.status === "scheduled" && Date.parse(p.scheduledAt) < now.getTime() + 60_000)));
+  // Enquanto um Reel está saindo, a tela se atualiza sozinha.
+  useEffect(() => {
+    if (!moving) return;
+    const timer = setInterval(() => router.refresh(), 20_000);
+    return () => clearInterval(timer);
+  }, [moving, router]);
   const pick = (p: Post) => () => setId(p.id === id ? null : p.id);
 
   return (
@@ -34,6 +44,7 @@ export function Board({ month, posts, queue, nowIso, canLeave }: Props) {
           <Link className="btn" href="/">Hoje</Link>
           <Link className="btn icon" href={`/?m=${month.next}`} aria-label="Próximo mês"><ChevronRight aria-hidden /></Link>
         </nav>
+        <Link className="btn icon quiet settings-link" href="/settings" aria-label="Ajustes"><Settings aria-hidden /></Link>
         {canLeave && <form action="/api/auth/logout" method="post"><button className="btn quiet">Sair</button></form>}
         <Link className="btn go" href="/posts/new"><Plus size={20} aria-hidden />Nova postagem</Link>
       </div>
@@ -42,6 +53,7 @@ export function Board({ month, posts, queue, nowIso, canLeave }: Props) {
         {open ? <PostDetail key={open.id} post={open} now={now} onClose={() => setId(null)} /> : (
           <div className="queue">
             <h2>Esperando você</h2>
+            {notice && <p className="notice">{notice} <Link href="/settings">Abrir Ajustes</Link></p>}
             {queue.length ? (
               <ul>
                 <AnimatePresence initial={false}>

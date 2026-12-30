@@ -29,3 +29,9 @@ test("dia pré-escolhido só vale se existir", () => {
   expect(validDay("2027-02-28")).toBe("2027-02-28");
   for (const d of ["2027-02-30", "2027-13-01", "amanhã", undefined]) expect(validDay(d)).toBe("");
 });
+
+test("erro e conferência entram na fila e no resumo", () => {
+  const p = (status: string) => ({ id: status, title: "t", scheduledAt: "2027-01-05T00:00:00Z", targets: [{ status, network: "instagram" }, { status: "published", network: "tiktok" }] }) as never;
+  expect(pendingQueue([p("failed"), p("needs_check"), p("processing")]).map((x) => x.id)).toEqual(["failed", "needs_check"]);
+  expect(daySummary(p("failed"), new Date("2027-01-04T00:00:00Z"))).toEqual({ text: "Resolver: Instagram", cls: "st-late", late: true });
+});

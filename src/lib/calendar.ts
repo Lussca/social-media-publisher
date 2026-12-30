@@ -28,17 +28,22 @@ export const isLate = (p: Post, t: Target, now: Date) => t.status === "todo" && 
 export const statusLabel = (p: Post, t: Target, now: Date) =>
   isLate(p, t, now) ? { text: "atrasado", cls: "st-late" } : { text: LABEL[t.status], cls: `st-${t.status}` };
 
+/** Só o Lucas resolve: falhou ou precisa de conferência. */
+export const needsHelp = (t: Target) => t.status === "failed" || t.status === "needs_check";
+
 export function daySummary(p: Post, now: Date): { text: string; cls: string; late: boolean } {
   const left = p.targets.filter((t) => t.status !== "published");
   if (!left.length) return { text: "Tudo publicado", cls: "st-published", late: false };
+  const stuck = left.filter(needsHelp);
+  if (stuck.length) return { text: `Resolver: ${stuck.map((t) => NETWORK_NAMES[t.network]).join(", ")}`, cls: "st-late", late: true };
   if (left.some((t) => t.status === "draft")) return { text: "Rascunho", cls: "muted", late: false };
   const late = left.some((t) => isLate(p, t, now));
   return { text: `${late ? "Atrasado" : "Falta"}: ${left.map((t) => NETWORK_NAMES[t.network]).join(", ")}`, cls: late ? "st-late" : "muted", late };
 }
 
-/** O que ainda depende do Lucas: publicar à mão ou terminar o rascunho. */
+/** O que ainda depende do Lucas: resolver um erro, publicar à mão ou terminar o rascunho. */
 export const pendingQueue = (posts: Post[]) =>
-  posts.filter((p) => p.targets.some((t) => t.status === "todo" || t.status === "draft"))
+  posts.filter((p) => p.targets.some((t) => t.status === "todo" || t.status === "draft" || needsHelp(t)))
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
 
 export function validDay(d: string | undefined): string {

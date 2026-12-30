@@ -1,0 +1,26 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { after } from "next/server";
+import { housekeeping } from "@/lib/cleanup";
+import { getDb } from "@/lib/db";
+import { runTick } from "@/lib/publisher";
+
+export const maxDuration = 120;
+
+const hash = (s: string) => createHash("sha256").update(s).digest();
+
+/** Chamado a cada minuto pelo agendador. Responde na hora e trabalha em seguida, porque o agendador espera pouco. */
+export async function POST(req: Request) {
+  const secret = process.env.CRON_SECRET ?? "";
+  if (secret.length < 16 || !timingSafeEqual(hash(req.headers.get("authorization") ?? ""), hash(`Bearer ${secret}`)))
+    return Response.json({ error: "Não autorizado." }, { status: 401 });
+  const db = await getDb();
+  after(async () => {
+    try {
+      await runTick(db, new Date());
+      await housekeeping(db, new Date());
+    } catch (e) {
+      console.error("Falha no agendador:", e instanceof Error ? e.message : e);
+    }
+  });
+  return Response.json({ ok: true }, { status: 202 });
+}

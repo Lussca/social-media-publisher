@@ -7,13 +7,20 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS targets (
     id TEXT PRIMARY KEY, post_id TEXT NOT NULL, network TEXT NOT NULL, status TEXT NOT NULL,
     fields_json TEXT NOT NULL, container_id TEXT, container_created_at TEXT, external_id TEXT,
-    error TEXT, locked_until TEXT, published_at TEXT, UNIQUE(post_id, network))`,
+    error TEXT, locked_until TEXT, published_at TEXT, due_at TEXT, UNIQUE(post_id, network))`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS posts_scheduled ON posts(scheduled_at)`,
 ];
 
 export async function migrate(db: Client): Promise<void> {
   await db.batch(SCHEMA, "write");
+  // Bancos criados antes da publicação automática não têm esta coluna.
+  const { rows } = await db.execute("SELECT 1 FROM pragma_table_info('targets') WHERE name='due_at'");
+  if (!rows.length) {
+    await db.execute("ALTER TABLE targets ADD COLUMN due_at TEXT").catch((e) => {
+      if (!/duplicate column/i.test(String(e))) throw e;
+    });
+  }
 }
 
 let ready: Promise<Client> | undefined;

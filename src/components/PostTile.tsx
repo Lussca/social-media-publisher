@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { daySummary, isLate, statusLabel } from "@/lib/calendar";
+import { daySummary, isLate, needsHelp, statusLabel } from "@/lib/calendar";
 import { formatDay, utcToLocal } from "@/lib/posts/time";
 import { NETWORK_NAMES, type Post } from "@/lib/posts/types";
 import { NetworkIcon } from "./NetworkIcon";
@@ -12,7 +12,7 @@ export function PostTile({ post, now, selected, onSelect, withDay }: Props) {
   const time = utcToLocal(post.scheduledAt).time;
   return (
     <button type="button" className={`card tile ${kind}`} aria-pressed={selected} onClick={onSelect}>
-      <span className="when">{withDay ? `${formatDay(post.scheduledAt)}, ${time}` : time}{kind === "is-draft" && " rascunho"}{withDay && s.late && <span className="bad"> atrasada</span>}</span>
+      <span className="when">{withDay ? `${formatDay(post.scheduledAt)}, ${time}` : time}{kind === "is-draft" && " rascunho"}{withDay && s.late && <span className="bad">{post.targets.some(needsHelp) ? " resolver" : " atrasada"}</span>}</span>
       <b>{post.title}</b>
       <span className="nets">
         {post.targets.map((t) => (

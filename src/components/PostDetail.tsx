@@ -1,10 +1,10 @@
 "use client";
-import { Check, Download, ExternalLink, Pencil, Trash2, X } from "lucide-react";
+import { Check, Download, ExternalLink, Pencil, RotateCw, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { assistedView } from "@/lib/assisted";
-import { statusLabel } from "@/lib/calendar";
+import { needsHelp, statusLabel } from "@/lib/calendar";
 import { formatDay, utcToLocal } from "@/lib/posts/time";
 import { isLocked, type Post } from "@/lib/posts/types";
 import { ActionButton } from "./ActionButton";
@@ -12,7 +12,7 @@ import { CopyField } from "./CopyField";
 import { Tabs } from "./Tabs";
 
 export function PostDetail({ post, now, onClose }: { post: Post; now: Date; onClose: () => void }) {
-  const [network, setNetwork] = useState((post.targets.find((t) => t.status === "todo") ?? post.targets[0]).network);
+  const [network, setNetwork] = useState((post.targets.find(needsHelp) ?? post.targets.find((t) => t.status === "todo") ?? post.targets[0]).network);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   const target = post.targets.find((t) => t.network === network) ?? post.targets[0];
@@ -49,6 +49,14 @@ export function PostDetail({ post, now, onClose }: { post: Post; now: Date; onCl
           <>
             <a className="btn go" href={view.openUrl} target="_blank" rel="noreferrer"><ExternalLink size={18} aria-hidden />Abrir {site}</a>
             <ActionButton key={target.id} method="POST" url={`/api/targets/${target.id}/published`}><Check size={18} aria-hidden />Marcar como publicado</ActionButton>
+          </>
+        ) : target.status === "failed" ? (
+          <ActionButton method="POST" url={`/api/targets/${target.id}/retry`} className="btn go"><RotateCw size={18} aria-hidden />Tentar de novo agora</ActionButton>
+        ) : target.status === "needs_check" ? (
+          <>
+            <p className="state">Abra o Instagram e veja se o Reel saiu.</p>
+            <ActionButton method="POST" url={`/api/targets/${target.id}/published`} className="btn go"><Check size={18} aria-hidden />Saiu</ActionButton>
+            <ActionButton method="POST" url={`/api/targets/${target.id}/retry`} confirm="Tem certeza de que o Reel não saiu? Se ele já estiver no perfil, vai aparecer duas vezes."><RotateCw size={18} aria-hidden />Não saiu, tentar de novo</ActionButton>
           </>
         ) : (
           <p className="state">{target.status === "draft" ? "Rascunho. Continue para agendar." : status.text[0].toUpperCase() + status.text.slice(1)}</p>

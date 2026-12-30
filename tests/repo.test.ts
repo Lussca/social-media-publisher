@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import type { Client } from "@libsql/client";
 import { confirmPost, deletePost, getPost, InvalidTransitionError, listPosts, markPublished, PostLockedError, retryTarget, savePost } from "@/lib/posts/repo";
 import type { Network, Post, TargetStatus } from "@/lib/posts/types";
+import { migrate } from "@/lib/db";
 import { input, now, testDb } from "./helpers";
 
 let db: Client;
@@ -52,9 +53,9 @@ test("marcar publicado aceita todo e needs_check, recusa scheduled", async () =>
 test("tentar de novo limpa os restos da tentativa", async () => {
   const p = await confirmPost(db, (await savePost(db, input())).id);
   const ig = target(p, "instagram").id;
-  await expect(retryTarget(db, ig)).rejects.toThrow(InvalidTransitionError);
+  await expect(retryTarget(db, ig, now)).rejects.toThrow(InvalidTransitionError);
   await force(ig, "failed");
-  await retryTarget(db, ig);
+  await retryTarget(db, ig, now);
   const t = target((await getPost(db, p.id))!, "instagram");
   expect(t.status).toBe("scheduled");
   expect([t.containerId, t.containerCreatedAt, t.error]).toEqual([undefined, undefined, undefined]);
@@ -71,4 +72,11 @@ test("excluir remove postagem e destinos", async () => {
   await deletePost(db, p.id);
   expect(await getPost(db, p.id)).toBeNull();
   expect((await db.execute("SELECT * FROM targets")).rows.length).toBe(0);
+});
+
+test("banco antigo, sem a coluna nova, é atualizado sem perder dados", async () => {
+  await savePost(db, input());
+  await db.execute("ALTER TABLE targets DROP COLUMN due_at");
+  await migrate(db); await migrate(db);
+  expect((await db.execute("SELECT due_at FROM targets")).rows).toHaveLength(3);
 });

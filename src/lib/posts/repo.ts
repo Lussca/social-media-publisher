@@ -82,7 +82,7 @@ export async function savePost(db: Client, input: PostInput, id?: string): Promi
       } else if (prev) {
         const keep = prev.status === "todo" || prev.status === "published";
         await tx.execute({
-          sql: `UPDATE targets SET fields_json=?, status=?, error=NULL, container_id=NULL, container_created_at=NULL WHERE id=?`,
+          sql: `UPDATE targets SET fields_json=?, status=?, error=NULL, container_id=NULL, container_created_at=NULL, locked_until=NULL, due_at=NULL WHERE id=?`,
           args: [JSON.stringify(fields), keep ? prev.status : "draft", prev.id],
         });
       } else {
@@ -122,11 +122,12 @@ export async function markPublished(db: Client, targetId: string, now: Date): Pr
   if (!r.rowsAffected) throw new InvalidTransitionError();
 }
 
-export async function retryTarget(db: Client, targetId: string): Promise<void> {
+/** Volta para a fila de publicação, valendo a partir de agora. */
+export async function retryTarget(db: Client, targetId: string, now: Date): Promise<void> {
   const r = await db.execute({
-    sql: `UPDATE targets SET status='scheduled', container_id=NULL, container_created_at=NULL, error=NULL, locked_until=NULL
+    sql: `UPDATE targets SET status='scheduled', container_id=NULL, container_created_at=NULL, error=NULL, locked_until=NULL, due_at=?
           WHERE id=? AND status IN ('failed','needs_check')`,
-    args: [targetId],
+    args: [now.toISOString(), targetId],
   });
   if (!r.rowsAffected) throw new InvalidTransitionError();
 }

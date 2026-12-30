@@ -102,3 +102,13 @@ test("outro site não consegue mandar comandos ao painel", async () => {
   expect((await go("/api/posts", {}, "POST")).status).toBe(403);
   expect(passes(await go("/api/posts", { origin: "http://localhost:3210" }, "POST"))).toBe(true);
 });
+
+test("/api/tick só atende com a chave do agendador", async () => {
+  const { POST } = await import("@/app/api/tick/route");
+  const call = (h?: string) => POST(new Request("http://x/api/tick", { method: "POST", headers: h ? { authorization: h } : {} }));
+  vi.stubEnv("CRON_SECRET", "chave-longa-do-agendador");
+  expect(passes(await go("/api/tick", {}, "POST"))).toBe(true);
+  for (const h of [undefined, "Bearer errada", "chave-longa-do-agendador"]) expect((await call(h)).status).toBe(401);
+  vi.stubEnv("CRON_SECRET", "");
+  expect((await call("Bearer ")).status).toBe(401);
+});

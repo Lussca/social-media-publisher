@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { fromOwnPages, hasAccess } from "@/lib/access";
 
-const OPEN = ["/login", "/api/auth/github", "/api/auth/github/callback"];
+// /api/tick confere a própria chave.
+const OPEN = ["/login", "/api/auth/github", "/api/auth/github/callback", "/api/tick"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
