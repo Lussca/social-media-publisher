@@ -18,16 +18,16 @@ export default function Login() {
     setBusy(false);
   }
   return (
-    <main className="shell narrow">
-      <h1>Painel DelukhaTCG</h1>
-      <form className="panel stack" onSubmit={submit}>
+    <main className="login">
+      <form className="card" onSubmit={submit}>
+        <h1>Painel DelukhaTCG</h1>
         <div>
           <label htmlFor="pin">PIN</label>
           <input id="pin" type="password" inputMode="numeric" autoComplete="current-password" autoFocus required value={pin}
             onChange={(e) => setPin(e.target.value)} aria-invalid={!!error} aria-describedby="pin-erro" />
-          <p id="pin-erro" role="alert" className="error small">{error}</p>
+          <p id="pin-erro" role="alert" className="bad small">{error}</p>
         </div>
-        <button className="btn primary" disabled={busy}>Entrar</button>
+        <button className="btn go" disabled={busy}>Entrar</button>
       </form>
     </main>
   );

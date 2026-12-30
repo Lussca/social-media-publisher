@@ -1,7 +1,7 @@
 // Abre o painel neste computador: prepara a configuração, instala o que falta e inicia.
 import { spawn, spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 
 const URL_LOCAL = "http://localhost:3210";
@@ -21,13 +21,17 @@ if (!existsSync(".env.local")) {
   console.log("PIN salvo só neste computador, no arquivo .env.local.");
 }
 
-if (!existsSync("node_modules/.package-lock.json")) {
-  console.log("Instalando o que falta. Só acontece na primeira vez.");
+// Reinstala quando a lista de pacotes muda, por exemplo depois de atualizar o painel.
+const STAMP = "node_modules/.painel";
+const lock = createHash("sha256").update(readFileSync("package-lock.json")).digest("hex");
+if (!existsSync(STAMP) || readFileSync(STAMP, "utf8") !== lock) {
+  console.log("Instalando o que falta. Só acontece na primeira vez e em algumas atualizações.");
   const r = spawnSync("npm ci --no-audit --no-fund", { stdio: "inherit", shell: true });
   if (r.status !== 0) {
-    console.error("A instalação falhou. Confira a internet e tente de novo.");
+    console.error("A instalação falhou. Feche outras janelas do painel, confira a internet e tente de novo.");
     process.exit(1);
   }
+  writeFileSync(STAMP, lock);
 }
 
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "localhost", "-p", "3210"], { stdio: "inherit" });

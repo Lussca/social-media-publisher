@@ -35,3 +35,14 @@ export function daySummary(p: Post, now: Date): { text: string; cls: string; lat
   const late = left.some((t) => isLate(p, t, now));
   return { text: `${late ? "Atrasado" : "Falta"}: ${left.map((t) => NETWORK_NAMES[t.network]).join(", ")}`, cls: late ? "st-late" : "muted", late };
 }
+
+/** O que ainda depende do Lucas: publicar à mão ou terminar o rascunho. */
+export const pendingQueue = (posts: Post[]) =>
+  posts.filter((p) => p.targets.some((t) => t.status === "todo" || t.status === "draft"))
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+
+export function validDay(d: string | undefined): string {
+  if (!/^20\d\d-\d\d-\d\d$/.test(d ?? "")) return "";
+  const t = Date.parse(`${d}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().startsWith(d!) ? d! : "";
+}

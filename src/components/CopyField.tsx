@@ -1,29 +1,30 @@
 "use client";
+import { Check, Copy } from "lucide-react";
 import { useRef, useState } from "react";
 
 export function CopyField({ label, value }: { label: string; value: string }) {
-  const [state, setState] = useState("");
-  const pre = useRef<HTMLPreElement>(null);
+  const [state, setState] = useState<"" | "ok" | "manual">("");
+  const text = useRef<HTMLParagraphElement>(null);
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
-      setState("Copiado");
-      setTimeout(() => setState(""), 2000);
+      setState("ok");
+      setTimeout(() => setState(""), 1800);
     } catch {
-      window.getSelection()?.selectAllChildren(pre.current!);
-      setState("Selecionado: copie pelo teclado");
+      window.getSelection()?.selectAllChildren(text.current!);
+      setState("manual");
     }
   }
   return (
     <section className="copy">
       <header>
-        <h2>{label}</h2>
-        <span className="row">
-          <span role="status" className="small muted">{state}</span>
-          <button type="button" className="btn" onClick={copy} disabled={!value} aria-label={`Copiar ${label.toLowerCase()}`}>Copiar</button>
-        </span>
+        <h3>{label}</h3>
+        <button type="button" className="btn" onClick={copy} disabled={!value} aria-label={`Copiar ${label.toLowerCase()}`}>
+          {state === "ok" ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}{state === "ok" ? "Copiado" : "Copiar"}
+        </button>
       </header>
-      <pre ref={pre}>{value || <span className="muted">Vazio</span>}</pre>
+      <p ref={text}>{value || <span className="dim">Vazio</span>}</p>
+      <span role="status" className={state === "manual" ? "small dim" : "sr"}>{state === "manual" ? "Texto selecionado. Use Ctrl+C para copiar." : state === "ok" ? `${label} copiado` : ""}</span>
     </section>
   );
 }

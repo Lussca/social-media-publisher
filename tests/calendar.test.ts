@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { daySummary, monthInfo } from "@/lib/calendar";
+import { daySummary, monthInfo, pendingQueue, validDay } from "@/lib/calendar";
 
 test("mês usa o dia de São Paulo, não o de UTC", () =>
   expect(monthInfo(undefined, new Date("2027-02-01T01:00:00Z"))).toMatchObject({ ym: "2027-01", today: "2027-01-31" }));
@@ -19,4 +19,13 @@ test("resumo do dia distingue rascunho, pendente, atrasado e publicado", () => {
   expect(daySummary(post(later, "published", "todo"), now)).toEqual({ text: "Falta: TikTok", cls: "muted", late: false });
   expect(daySummary(post(before, "todo", "published"), now)).toEqual({ text: "Atrasado: YouTube", cls: "st-late", late: true });
   expect(daySummary(post(before, "published", "published"), now)).toEqual({ text: "Tudo publicado", cls: "st-published", late: false });
+});
+test("fila traz só o que falta, do mais antigo ao mais novo", () => {
+  const post = (id: string, scheduledAt: string, status: string) => ({ id, title: id, scheduledAt, targets: [{ status, network: "youtube" }] }) as never;
+  const q = pendingQueue([post("c", "2027-01-09T00:00:00Z", "draft"), post("x", "2027-01-01T00:00:00Z", "published"), post("s", "2027-01-02T00:00:00Z", "scheduled"), post("a", "2027-01-03T00:00:00Z", "todo")]);
+  expect(q.map((p) => p.id)).toEqual(["a", "c"]);
+});
+test("dia pré-escolhido só vale se existir", () => {
+  expect(validDay("2027-02-28")).toBe("2027-02-28");
+  for (const d of ["2027-02-30", "2027-13-01", "amanhã", undefined]) expect(validDay(d)).toBe("");
 });
