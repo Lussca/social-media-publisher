@@ -133,7 +133,7 @@ dialog[open] { animation: deal .28s cubic-bezier(.2, .8, .3, 1); }
 dialog dl { display: grid; gap: 14px; margin: 18px 0 24px; } dialog dt { color: var(--fg-2); } dialog dd { font-weight: 600; overflow-wrap: anywhere; }
 
 .login { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
-.login form { border-radius: 14px; padding: 32px; width: min(380px, 100%); display: grid; gap: 20px; }
+.login .card { border-radius: 14px; padding: 32px; width: min(380px, 100%); display: grid; gap: 20px; }
 
 /* ---------- telas menores ---------- */
 @media (max-width: 1100px) {

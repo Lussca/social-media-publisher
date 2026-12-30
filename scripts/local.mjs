@@ -1,8 +1,7 @@
-// Abre o painel neste computador: prepara a configuração, instala o que falta e inicia.
+// Abre o painel neste computador, sem login: instala o que falta e inicia.
 import { spawn, spawnSync } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { createInterface } from "node:readline/promises";
 
 const URL_LOCAL = "http://localhost:3210";
 const win = process.platform === "win32";
@@ -13,20 +12,18 @@ if (Number(process.versions.node.split(".")[0]) < 22) {
 }
 
 // Busca a versão nova do GitHub. Sem internet ou com arquivos mexidos, abre a versão que já está aqui.
-if (existsSync(".git")) {
+const head = () => spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).stdout;
+if (existsSync(".git") && !process.env.PANEL_UPDATED) {
+  const before = head();
   console.log("Procurando atualizações...");
   const pull = spawnSync("git", ["pull", "--ff-only", "--quiet"], { stdio: ["ignore", "ignore", "pipe"], encoding: "utf8", timeout: 60_000 });
   if (pull.status === 0) console.log("Painel na versão mais nova.");
   else console.log(`Não deu para atualizar agora. Abrindo a versão deste computador.\n${pull.stderr?.trim() ?? ""}`);
-}
-
-if (!existsSync(".env.local")) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  let pin = "";
-  while (!/^\d{6,}$/.test(pin)) pin = (await rl.question("Escolha um PIN para o painel (6 números ou mais): ")).trim();
-  rl.close();
-  writeFileSync(".env.local", `PANEL_PIN=${pin}\nSESSION_SECRET=${randomBytes(32).toString("hex")}\n`);
-  console.log("PIN salvo só neste computador, no arquivo .env.local.");
+  // Se algo mudou, recomeça com o atalho novo.
+  if (head() !== before) {
+    const again = spawnSync(process.execPath, ["scripts/local.mjs"], { stdio: "inherit", env: { ...process.env, PANEL_UPDATED: "1" } });
+    process.exit(again.status ?? 1);
+  }
 }
 
 // Reinstala quando a lista de pacotes muda, por exemplo depois de atualizar o painel.
@@ -42,7 +39,10 @@ if (!existsSync(STAMP) || readFileSync(STAMP, "utf8") !== lock) {
   writeFileSync(STAMP, lock);
 }
 
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "localhost", "-p", "3210"], { stdio: "inherit" });
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "localhost", "-p", "3210"], {
+  stdio: "inherit",
+  env: { ...process.env, PANEL_LOCAL: "1" },
+});
 server.on("exit", (code) => process.exit(code ?? 0));
 
 for (let i = 0; i < 60; i++) {

@@ -1,34 +1,21 @@
-"use client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { api } from "@/lib/api";
+import { LogIn } from "lucide-react";
 
-export default function Login() {
-  const router = useRouter();
-  const [pin, setPin] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    const r = await api("POST", "/api/login", { pin });
-    if (r.ok) return router.replace("/");
-    setError(r.error);
-    setPin("");
-    setBusy(false);
-  }
+const ERRORS: Record<string, string> = {
+  conta: "Esta conta do GitHub não tem acesso ao painel.",
+  falha: "O login não foi concluído. Tente de novo.",
+  config: "O login ainda não foi configurado neste endereço.",
+};
+
+export default async function Login({ searchParams }: { searchParams: Promise<{ erro?: string | string[] }> }) {
+  const { erro } = await searchParams;
+  const message = typeof erro === "string" && Object.hasOwn(ERRORS, erro) ? ERRORS[erro] : null;
   return (
     <main className="login">
-      <form className="card" onSubmit={submit}>
+      <div className="card">
         <h1>Painel DelukhaTCG</h1>
-        <div>
-          <label htmlFor="pin">PIN</label>
-          <input id="pin" type="password" inputMode="numeric" autoComplete="current-password" autoFocus required value={pin}
-            onChange={(e) => setPin(e.target.value)} aria-invalid={!!error} aria-describedby="pin-erro" />
-          <p id="pin-erro" role="alert" className="bad small">{error}</p>
-        </div>
-        <button className="btn go" disabled={busy}>Entrar</button>
-      </form>
+        {message && <p role="alert" className="bad">{message}</p>}
+        <a className="btn go" href="/api/auth/github"><LogIn size={18} aria-hidden />Entrar com GitHub</a>
+      </div>
     </main>
   );
 }

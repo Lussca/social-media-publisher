@@ -9,7 +9,9 @@ Precisa do [Git](https://git-scm.com) e do [Node](https://nodejs.org) 22 ou mais
 1. Só na primeira vez, no terminal: `git clone https://github.com/Lussca/social-media-publisher`
 2. Dê dois cliques em `abrir-painel.bat`. Ele busca a versão nova, instala o que faltar e abre http://localhost:3210.
 
-O PIN (`.env.local`) e as postagens (`local.db`) ficam só no computador e não vão para o GitHub.
+No computador não há login: o painel só responde ao próprio computador. As postagens (`local.db`) ficam só nele e não vão para o GitHub.
+
+Na internet, o acesso é pelo login do GitHub, liberado para uma única conta (`ALLOWED_GITHUB_ID`).
 
 ## Desenvolvimento
 

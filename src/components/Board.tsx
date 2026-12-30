@@ -10,9 +10,9 @@ import { PostDetail } from "./PostDetail";
 import { PostTile } from "./PostTile";
 
 const WEEK = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-type Props = { month: ReturnType<typeof monthInfo>; posts: Post[]; queue: Post[]; nowIso: string };
+type Props = { month: ReturnType<typeof monthInfo>; posts: Post[]; queue: Post[]; nowIso: string; canLeave: boolean };
 
-export function Board({ month, posts, queue, nowIso }: Props) {
+export function Board({ month, posts, queue, nowIso, canLeave }: Props) {
   const now = new Date(nowIso);
   const [id, setId] = useState<string | null>(null);
   const open = [...posts, ...queue].find((p) => p.id === id);
@@ -34,6 +34,7 @@ export function Board({ month, posts, queue, nowIso }: Props) {
           <Link className="btn" href="/">Hoje</Link>
           <Link className="btn icon" href={`/?m=${month.next}`} aria-label="Próximo mês"><ChevronRight aria-hidden /></Link>
         </nav>
+        {canLeave && <form action="/api/auth/logout" method="post"><button className="btn quiet">Sair</button></form>}
         <Link className="btn go" href="/posts/new"><Plus size={20} aria-hidden />Nova postagem</Link>
       </div>
 

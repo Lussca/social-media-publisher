@@ -30,7 +30,7 @@ PREPARAR: YouTube
 ```
 
 ## Regras
-- Só para as contas de Lucas. Entrada por PIN de 6 dígitos ou mais. **(proposta)**
+- Só para as contas de Lucas. No computador abre sem login e só atende o próprio computador; na internet, login do GitHub liberado para uma única conta. (Substituiu o PIN a pedido de Lucas.)
 - Nada é agendado sem ele clicar em "Confirmar agendamento".
 - Legenda base preenche as três redes; cada uma pode ser ajustada.
 - Horários exibidos em America/Sao_Paulo e guardados em UTC.

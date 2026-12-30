@@ -1,11 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isValidSession, SESSION_COOKIE } from "@/lib/session";
+import { fromOwnPages, hasAccess } from "@/lib/access";
+
+const OPEN = ["/login", "/api/auth/github", "/api/auth/github/callback"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname === "/login" || pathname === "/api/login") return NextResponse.next();
-  if (await isValidSession(req.cookies.get(SESSION_COOKIE)?.value, new Date())) return NextResponse.next();
-  if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Entre de novo com o PIN." }, { status: 401 });
+  if (OPEN.includes(pathname)) return NextResponse.next();
+  if (!fromOwnPages(req)) return NextResponse.json({ error: "Pedido recusado." }, { status: 403 });
+  if (await hasAccess(req)) return NextResponse.next();
+  if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Sua sessão terminou. Entre de novo." }, { status: 401 });
   return NextResponse.redirect(new URL("/login", req.url));
 }
 

@@ -22,12 +22,12 @@
 
 - Interface em português do Brasil.
 - Horários exibidos em `America/Sao_Paulo`, guardados em UTC (ISO 8601).
-- PIN com no mínimo 6 dígitos; bloqueio de 15 minutos após 5 erros.
+- Acesso: sem login no computador (`PANEL_LOCAL=1`, só localhost); login do GitHub na internet, só para `ALLOWED_GITHUB_ID`. Substitui o PIN da Task 1.
 - Vídeo: `video/mp4` ou `video/quicktime`, máximo 200 MB; obrigatório só com Instagram marcado.
 - Segredos apenas em variáveis de ambiente ou cifrados no banco; nunca em log, resposta ou repositório.
 - Nunca repetir `media_publish` automaticamente.
 - Limites: título do YouTube 100 caracteres, descrição 5000, tags 500 no total; legendas do Instagram e do TikTok 2200.
-- Variáveis: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BLOB_READ_WRITE_TOKEN`, `PANEL_PIN`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `CRON_SECRET`.
+- Variáveis: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BLOB_READ_WRITE_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `ALLOWED_GITHUB_ID`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `CRON_SECRET`.
 
 ## Review Focus
 

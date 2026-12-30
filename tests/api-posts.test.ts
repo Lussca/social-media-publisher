@@ -6,7 +6,6 @@ import { input } from "./helpers";
 
 process.env.TURSO_DATABASE_URL = `file:${join(mkdtempSync(join(tmpdir(), "dp-api-")), "t.db")}`;
 process.env.SESSION_SECRET = "segredo-de-teste-com-mais-de-32-caracteres";
-process.env.PANEL_PIN = "482913";
 const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
 const req = (method: string, body?: unknown) =>
   new Request("http://localhost/api", { method, body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body) });
