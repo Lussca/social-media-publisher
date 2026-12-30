@@ -64,7 +64,7 @@ a.day:hover, a.day:focus-visible { color: var(--fg); } a.day:hover svg, a.day:fo
 .tile:hover { transform: translateY(-2px); }
 .tile[aria-pressed="true"] { transform: translateY(-3px) rotate(-1deg); box-shadow: 0 0 0 3px var(--neon); }
 .tile.is-late { border-left-color: #e0246c; } .tile.is-done { border-left-color: #12a374; } .tile.is-draft { border-left-style: dashed; border-left-color: #8a84b8; }
-.tile b { font-weight: 700; line-height: 1.2; font-size: 1rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; hyphens: auto; }
+.tile b { font-weight: 700; line-height: 1.2; font-size: 1rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
 .tile .when { font: 700 1.125rem/1 var(--display); color: var(--fg-2); }
 .nets { display: flex; flex-wrap: wrap; gap: 8px; }
 .net { display: inline-flex; align-items: center; gap: 2px; color: var(--fg-2); }
