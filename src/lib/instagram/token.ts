@@ -1,16 +1,17 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import type { Client } from "@libsql/client";
+import { encryptionKey } from "../secrets";
 import { createInstagramClient, InstagramError } from "./client";
 
 const RENEW_AFTER_MS = 7 * 86_400_000; // o acesso vale 60 dias
 type Saved = { secret: string; igId: string; username: string; refreshedAt: string; problem?: string };
 
 function key(): Buffer {
-  const k = Buffer.from(process.env.TOKEN_ENCRYPTION_KEY ?? "", "base64");
-  if (k.length !== 32) throw new Error("TOKEN_ENCRYPTION_KEY precisa ter 32 bytes em base64.");
+  const k = encryptionKey();
+  if (!k) throw new Error("Falta a chave que cifra o acesso ao Instagram.");
   return k;
 }
-export const canStoreToken = () => Buffer.from(process.env.TOKEN_ENCRYPTION_KEY ?? "", "base64").length === 32;
+export const canStoreToken = () => encryptionKey() !== null;
 
 function encrypt(text: string): string {
   const iv = randomBytes(12);

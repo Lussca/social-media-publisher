@@ -1,11 +1,14 @@
 import { ArrowLeft } from "lucide-react";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { ConnectInstagram } from "@/components/ConnectInstagram";
+import { CopyField } from "@/components/CopyField";
 import { schedulerStopped } from "@/lib/calendar";
 import { lastTick } from "@/lib/cleanup";
 import { getDb } from "@/lib/db";
 import { canStoreToken, getConnection } from "@/lib/instagram/token";
 import { formatDay, utcToLocal } from "@/lib/posts/time";
+import { cronSecret } from "@/lib/secrets";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +16,8 @@ export default async function Settings() {
   const db = await getDb();
   const [c, tick] = await Promise.all([getConnection(db), lastTick(db)]);
   const local = process.env.PANEL_LOCAL === "1" && !canStoreToken();
+  const host = (await headers()).get("host");
+  const secret = cronSecret();
   const stopped = schedulerStopped(tick, new Date());
   return (
     <div className="compose">
@@ -33,6 +38,14 @@ export default async function Settings() {
                 {tick ? `Última chamada: ${formatDay(tick)} às ${utcToLocal(tick).time}.` : "Ainda não chamou o painel."}
                 {stopped ? " Confira a tarefa no cron-job.org." : " Funcionando."}
               </p>
+              {secret && (
+                <details open={!tick}>
+                  <summary>Dados para o cron-job.org</summary>
+                  <p className="small dim">Crie uma tarefa a cada minuto, com o método POST e um cabeçalho chamado Authorization.</p>
+                  <CopyField label="Endereço" value={`https://${host}/api/tick`} />
+                  <CopyField label="Valor do cabeçalho" value={`Bearer ${secret}`} hidden />
+                </details>
+              )}
             </div>
           )}
         </section>

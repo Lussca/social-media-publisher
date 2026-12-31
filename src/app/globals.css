@@ -128,6 +128,7 @@ input:hover, textarea:hover { border-color: var(--fg-2); }
 .actions .bad { margin-right: auto; }
 
 .settings { align-self: start; border-radius: 12px; padding: 24px; display: grid; gap: 18px; align-content: start; } .settings form { display: grid; gap: 10px; justify-items: start; } .settings label { margin: 0; }
+.settings details { margin-top: 10px; } .settings details[open] { display: grid; gap: 14px; } .settings summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 
 dialog { border: 0; border-radius: 14px; padding: 26px; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
 dialog::backdrop { background: rgb(15 12 45 / .75); }

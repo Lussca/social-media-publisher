@@ -26,22 +26,18 @@ Confira em **Settings > Environment Variables** se existem `TURSO_DATABASE_URL`,
    - Authorization callback URL: o endereço do passo 1 seguido de `/api/auth/github/callback`
 3. Clique em **Register application** e depois em **Generate a new client secret**. Deixe a página aberta para o próximo passo.
 
-## 4. Chaves
-1. No terminal, na pasta do painel, rode `node scripts/gerar-chaves.mjs`. Aparecem três linhas.
-2. Na Vercel, em **Settings > Environment Variables**, ambiente **Production**, crie:
+## 4. Variáveis
+Na Vercel, em **Settings > Environment Variables**, ambiente **Production**, crie:
 
 | Nome | Valor |
 |---|---|
-| `SESSION_SECRET` | da primeira linha |
-| `TOKEN_ENCRYPTION_KEY` | da segunda linha |
-| `CRON_SECRET` | da terceira linha (vai ser usado de novo no passo 7) |
 | `GITHUB_CLIENT_ID` | Client ID do passo 3 |
 | `GITHUB_CLIENT_SECRET` | o segredo do passo 3 |
 | `ALLOWED_GITHUB_ID` | `75452093` (número público da conta Lussca) |
 
-Copie só o que vem depois do `=`. Não crie `PANEL_LOCAL` na Vercel.
+Não crie `PANEL_LOCAL` na Vercel. As outras chaves o painel cria sozinho.
 
-3. Em **Deployments**, no mais recente, menu **... > Redeploy**. As chaves só valem depois disso.
+Em **Deployments**, no mais recente, menu **... > Redeploy**. As variáveis só valem depois disso.
 
 ## 5. Entrar
 Abra o endereço do painel e clique em **Entrar com GitHub**. O calendário deve aparecer.
@@ -57,9 +53,9 @@ Antes: a conta precisa ser **profissional** e **pública**.
 
 ## 7. Agendador
 1. Em https://console.cron-job.org, crie um **cronjob**:
-   - URL: o endereço do painel seguido de `/api/tick`
+   - URL: copie de **Ajustes > Dados para o cron-job.org**, no painel
    - Horário: a cada minuto
-   - Em **Advanced**: método **POST** e um cabeçalho `Authorization` com o valor `Bearer ` seguido do `CRON_SECRET`
+   - Em **Advanced**: método **POST** e um cabeçalho `Authorization` com o valor copiado de Ajustes
 2. Use **Test run**. O certo é a resposta **202**. Se vier 401, o cabeçalho está diferente da chave.
 
 ## 8. Teste real
@@ -67,8 +63,7 @@ Crie uma postagem só com Instagram, com um vídeo curto, para uns 5 minutos à 
 
 ## Bom saber
 - Entre sempre pelo endereço principal do passo 1. O login não funciona nos outros endereços que a Vercel cria.
-- Para encerrar o acesso em todos os aparelhos, troque `SESSION_SECRET` na Vercel e faça Redeploy.
-- Se trocar `TOKEN_ENCRYPTION_KEY`, será preciso conectar o Instagram de novo.
+- Para encerrar o acesso em todos os aparelhos, gere outro segredo no GitHub, troque `GITHUB_CLIENT_SECRET` na Vercel e faça Redeploy. Depois, conecte o Instagram de novo e atualize o cabeçalho no cron-job.org.
 
 ## Se der problema
 - **O login ainda não foi configurado:** falta alguma variável do passo 4 ou o Redeploy.

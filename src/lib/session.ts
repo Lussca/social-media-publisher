@@ -1,9 +1,11 @@
+import { sessionSecret } from "./secrets";
+
 export const SESSION_COOKIE = "dp_session";
 export const SESSION_DAYS = 30;
 
 async function key(): Promise<CryptoKey> {
-  const secret = process.env.SESSION_SECRET ?? "";
-  if (secret.length < 32) throw new Error("SESSION_SECRET precisa de 32 caracteres ou mais.");
+  const secret = sessionSecret();
+  if (!secret) throw new Error("Falta o segredo do GitHub, ou SESSION_SECRET tem menos de 32 caracteres.");
   return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 
